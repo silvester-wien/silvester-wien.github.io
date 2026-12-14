@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Menu</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0c0a;color:#f4eee1;font-family:Georgia,"Times New Roman",serif;text-align:center;padding:24px}
+i{display:inline-block;width:8px;height:8px;background:#d9be85;margin:0 3px}
+p{margin:18px 0 26px;font-size:1.1rem;line-height:1.6;color:#d2c9b6}
+a{display:inline-block;min-height:48px;line-height:48px;padding:0 28px;border:1px solid #d9be85;color:#d9be85;text-decoration:none;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem}
+</style>
+</head>
+<body>
+<div>
+  <div aria-hidden="true"><i></i><i></i><i></i></div>
+  <p>This page does not exist. The menu is one tap away.<br>Diese Seite gibt es nicht. Zur Karte geht es hier:</p>
+  <a id="home" href="./">Menu · Karte</a>
+</div>
+<script>
+// Führt jede falsche Adresse zurück zur Startseite der Karte (GitHub Pages: /<projekt>/, sonst /).
+(function () {
+  var root = /\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : '/';
+  document.getElementById('home').href = root;
+  if (location.pathname !== root) location.replace(root);
+})();
+</script>
+</body>
+</html>

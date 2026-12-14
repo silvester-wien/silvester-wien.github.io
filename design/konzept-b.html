@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Konzept B · Grand Hotel (Vorschau)</title>
+<style>
+:root{--paper:#f5efe2;--paper-2:#ece4d2;--ink:#17140f;--ink-2:#4d463a;--gold:#9a7b3c;--line:#cdbf9f}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d0bd;color:var(--ink);font-family:"Didot","Bodoni 72","Bodoni MT","Iowan Old Style",Georgia,serif;-webkit-font-smoothing:antialiased}
+.note{max-width:860px;margin:0 auto;padding:22px 20px 6px;font:15px/1.5 system-ui,sans-serif;color:#3c372d}
+.note a{color:inherit}
+.stage{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:18px 16px 48px}
+.phone{width:375px;max-width:100%;min-height:740px;background:var(--paper);box-shadow:0 18px 50px rgba(40,30,10,.25);position:relative;padding:14px}
+.phone::before{content:"";position:absolute;inset:14px;border:1px solid var(--line);pointer-events:none}
+.phone::after{content:"";position:absolute;inset:18px;border:1px solid var(--line);pointer-events:none}
+.in{padding:44px 28px 30px;text-align:center}
+.crest{font-size:.7rem;letter-spacing:.42em;text-transform:uppercase;color:var(--gold)}
+h1{font-weight:400;font-size:3rem;line-height:1;margin:14px 0 4px;letter-spacing:.01em}
+h1 em{display:block;font-size:1.05rem;letter-spacing:.2em;font-style:italic;color:var(--ink-2);margin-top:10px}
+.rule{width:64px;height:1px;background:var(--gold);margin:22px auto}
+.prompt{font-style:italic;color:var(--ink-2);font-size:1rem;margin:0 0 14px}
+.langs{list-style:none;margin:0;padding:0}
+.langs li{border-top:1px solid var(--line);min-height:56px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;letter-spacing:.04em}
+.langs li:last-child{border-bottom:1px solid var(--line)}
+.langs li:first-child{color:var(--gold)}
+.top{display:flex;justify-content:space-between;align-items:center;font:600 .68rem/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);padding:26px 22px 0}
+.top span:last-child{border:1px solid var(--ink-2);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;letter-spacing:0}
+.tabs{display:flex;justify-content:center;gap:22px;margin:22px 0 4px;font:600 .7rem/1 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2)}
+.tabs b{color:var(--ink);border-bottom:1px solid var(--gold);padding-bottom:6px;font-weight:600}
+h2{font-weight:400;font-size:1.9rem;margin:26px 0 2px;text-align:center}
+h3{font:600 .68rem/1 system-ui,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);text-align:center;margin:20px 0 10px}
+.item{text-align:center;padding:12px 26px;border-top:1px solid var(--paper-2)}
+.item p{margin:0}
+.name{font-size:1.25rem}
+.desc{font-style:italic;color:var(--ink-2);font-size:.95rem;margin-top:3px!important}
+.price{font-size:1.02rem;color:var(--ink);margin-top:5px!important;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<p class="note"><b>Konzept B · „Grand Hotel“</b> – cremefarbenes Papier, schwarze klassizistische Antiqua, doppelter Goldrahmen, alles mittig gesetzt wie eine gedruckte Menükarte. Statische Vorschau, nicht umgesetzt. <a href="./">Zur Übersicht</a></p>
+<div class="stage">
+  <div class="phone"><div class="in">
+    <p class="crest">31 · XII · MMXXVI</p>
+    <h1>Silvester<em>in Wien</em></h1>
+    <div class="rule"></div>
+    <p class="prompt">Bitte wählen Sie Ihre Sprache</p>
+    <ul class="langs"><li>Deutsch</li><li>English</li><li lang="ar">العربية</li><li lang="zh-Hans">简体中文</li><li>Italiano</li><li>Español</li><li>Français</li></ul>
+  </div></div>
+  <div class="phone">
+    <div class="top"><span>Silvester in Wien</span><span>◍</span></div>
+    <div class="tabs"><span>Getränke</span><b>Cocktails</b><span>Desserts</span></div>
+    <h2>Cocktails</h2>
+    <h3>Signature Cocktails</h3>
+    <div class="item"><p class="name">Mitternacht in Wien</p><p class="desc">Gin, Holunderblüte, Zitrone, aufgegossen mit Champagner</p><p class="price">€ 17,00</p></div>
+    <div class="item"><p class="name">Sisi Royal</p><p class="desc">Rosé Sekt, Himbeere, Veilchen, ein Hauch Zitrone</p><p class="price">€ 16,00</p></div>
+    <h3>Classic Cocktails</h3>
+    <div class="item"><p class="name">Espresso Martini</p><p class="desc">Wodka, Espresso, Kaffeelikör</p><p class="price">€ 15,00</p></div>
+    <div class="item"><p class="name">Negroni</p><p class="desc">Gin, Campari, roter Wermut</p><p class="price">€ 14,00</p></div>
+  </div>
+</div>
+</body>
+</html>
