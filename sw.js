@@ -1,7 +1,7 @@
 /* Service Worker: macht die Karte nach dem ersten erfolgreichen Aufruf offline nutzbar.
    VERSION wird beim Veröffentlichen (tools/build.mjs) durch einen Hash über alle Inhalte ersetzt.
    Ändert sich irgendeine Datei, entsteht ein neuer Cache; der alte wird gelöscht. */
-const VERSION = '1b4f85450dde';
+const VERSION = '7ec43dc8097d';
 const DEV = VERSION.startsWith('__');   // ungebaute Entwicklungsfassung: nichts zwischenspeichern
 // Prüfsummen (SHA-256) der Kerndateien dieser Fassung, beim Veröffentlichen eingetragen. Eine neue Fassung wird
 // nur übernommen, wenn die geladenen Dateien dazu passen – liefert der Anbieter kurz nach einer Veröffentlichung
@@ -10,7 +10,7 @@ const HASHES = {"./":"ba97bc4778ab3e59069a9da004d32a34a6fde22a0c6222259ed6b97842
 // Zeitpunkt der Veröffentlichung. Geprüft wird nur in den ersten 30 Minuten danach: Länger hält kein Zwischenspeicher
 // des Anbieters eine alte Datei (GitHub Pages: 10 Minuten). Passt es dann immer noch nicht, verändert der Anbieter die
 // Dateien selbst – die Fassung wird dann ohne Prüfung übernommen, damit kein Gerät für immer beim alten Stand bleibt.
-const BUILT = 1797281162339;
+const BUILT = 1797281847400;
 const STRICT_FOR = 30 * 60 * 1000;
 
 // Ohne diese Dateien funktioniert die Karte nicht – die Installation gelingt nur, wenn alle da sind.

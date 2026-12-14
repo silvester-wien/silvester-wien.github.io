@@ -19,11 +19,24 @@ a{display:inline-block;min-height:48px;line-height:48px;padding:0 28px;border:1p
   <a id="home" href="./">Menu · Karte</a>
 </div>
 <script>
-// Führt jede falsche Adresse zurück zur Startseite der Karte (GitHub Pages: /<projekt>/, sonst /).
+// Führt jede falsche Adresse zurück zur Startseite der Karte. Die Karte kann direkt unter / liegen oder in
+// einem Unterordner (/<projekt>/). Welcher Fall vorliegt, zeigt die Datei version.json: Sie liegt immer
+// neben der Startseite. Geprüft wird erst der Unterordner aus der Adresse, dann /.
 (function () {
-  var root = /\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : '/';
-  document.getElementById('home').href = root;
-  if (location.pathname !== root) location.replace(root);
+  var first = location.pathname.split('/')[1];
+  var candidates = first ? ['/' + first + '/', '/'] : ['/'];
+  function tryRoot(i) {
+    var root = candidates[i];
+    fetch(root + 'version.json', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (!info || !info.version) throw new Error('keine Karte unter ' + root);
+        document.getElementById('home').href = root;
+        if (location.pathname !== root) location.replace(root);
+      })
+      .catch(function () { if (i + 1 < candidates.length) tryRoot(i + 1); });
+  }
+  tryRoot(0);
 })();
 </script>
 </body>
