@@ -1,16 +1,16 @@
 /* Service Worker: macht die Karte nach dem ersten erfolgreichen Aufruf offline nutzbar.
    VERSION wird beim Veröffentlichen (tools/build.mjs) durch einen Hash über alle Inhalte ersetzt.
    Ändert sich irgendeine Datei, entsteht ein neuer Cache; der alte wird gelöscht. */
-const VERSION = '639bf1389113';
+const VERSION = 'c88dfa6b61cd';
 const DEV = VERSION.startsWith('__');   // ungebaute Entwicklungsfassung: nichts zwischenspeichern
 // Prüfsummen (SHA-256) der Kerndateien dieser Fassung, beim Veröffentlichen eingetragen. Eine neue Fassung wird
 // nur übernommen, wenn die geladenen Dateien dazu passen – liefert der Anbieter kurz nach einer Veröffentlichung
 // noch eine alte Datei aus seinem Zwischenspeicher, bleibt die bisherige Fassung aktiv, bis alles zusammenpasst.
-const HASHES = {"./":"4ab95b66fe499e045b0697463dfe3b80142b7e99d4cb398f342e0b9ba887c1a7","assets/app.js":"68181e08dd10c8a02db7ba68a429b80218e0bfc97d9d44feeeccc3a2ee97cbe0","data/menu.json":"3fe29814090c78b22d9a867a584ec91b86402aba9fcf8d888b3d3c56f51f0aa1"};
+const HASHES = {"./":"bb341ef9c6ad31e8404a072b0c291822f82ad868a5d218e027f53ae9d825930e","assets/app.js":"68181e08dd10c8a02db7ba68a429b80218e0bfc97d9d44feeeccc3a2ee97cbe0","data/menu.json":"c99279c16ed4a3b3ea80462d5e89bd2cc40e42e07776260bc1b1dea2b5421509"};
 // Zeitpunkt der Veröffentlichung. Geprüft wird nur in den ersten 30 Minuten danach: Länger hält kein Zwischenspeicher
 // des Anbieters eine alte Datei (GitHub Pages: 10 Minuten). Passt es dann immer noch nicht, verändert der Anbieter die
 // Dateien selbst – die Fassung wird dann ohne Prüfung übernommen, damit kein Gerät für immer beim alten Stand bleibt.
-const BUILT = 1797804758287;
+const BUILT = 1797805990557;
 const STRICT_FOR = 30 * 60 * 1000;
 
 // Ohne diese Dateien funktioniert die Karte nicht – die Installation gelingt nur, wenn alle da sind.
