@@ -8,7 +8,6 @@
   const RTL = new Set(['ar']);
   const HTML_LANG = { zh: 'zh-Hans' };          // sorgt für vereinfachte Schriftzeichen-Varianten
   const NAMES = { de: 'Deutsch', en: 'English', ru: 'Русский', pl: 'Polski', ar: 'العربية', zh: '简体中文', it: 'Italiano', es: 'Español', fr: 'Français' };
-  const NON_LATIN = new Set(['ar', 'zh', 'ru']); // hier wird zusätzlich der Originalname gezeigt
   const STORE = 'silvestermenu.lang';
   const DATA_URL = 'data/menu.json';
 
@@ -96,7 +95,11 @@
     if (typeof v === 'string') return v;
     return v[lang] ?? v['*'] ?? v[FALLBACK] ?? v.de ?? '';
   }
-  const baseName = (v) => (typeof v === 'string' ? v : (v['*'] ?? v.de ?? v.en ?? ''));
+  const baseLang = () => state.data?.meta?.baseLanguage || 'de';
+  const baseName = (v) => (v == null ? '' : typeof v === 'string' ? v : (v['*'] ?? v[baseLang()] ?? v.en ?? ''));
+  /** Name wie auf der gedruckten Karte – nur wenn er sich von der angezeigten Übersetzung unterscheidet.
+      Steht klein unter der Übersetzung: Der Gast kann beim Bestellen das Handy zeigen. */
+  const refName = (v) => { const ref = baseName(v); return state.lang !== baseLang() && ref && ref !== tr(v) ? ref : ''; };
   const ui = (key, vars) => {
     let s = tr(state.data?.ui?.[key]);
     if (vars) for (const k in vars) s = s.replace('{' + k + '}', () => vars[k]);
@@ -242,14 +245,15 @@
   }
 
   function itemHTML(it, hl) {
-    const L = state.lang;
-    const name = tr(it.name), ref = baseName(it.name), desc = tr(it.description);
+    const name = tr(it.name), ref = refName(it.name), desc = tr(it.description);
     const mark = (s) => (hl ? highlight(s, hl) : esc(s));
     const off = it.available === false;
     let h = '<li class="item' + (off ? ' is-off' : '') + '" data-id="' + esc(it.id) + '"><div class="item__top"><p class="item__name">' + mark(name) + '</p><p class="item__prices">';
     for (const p of it.prices || []) h += '<span class="size">' + esc(p.size || '') + '</span><span class="price">' + esc(money(p.amount)) + '</span>';
+    // Ohne Preis auf der gedruckten Karte: Hinweis statt Betrag
+    if (!(it.prices || []).length && it.priceOnRequest === true) h += '<span class="size"></span><span class="price price--ask">' + esc(ui('priceAsk')) + '</span>';
     h += '</p></div>';
-    if (NON_LATIN.has(L) && ref && ref !== name) h += '<p class="item__ref" lang="' + esc(state.data.meta.baseLanguage || 'de') + '">' + mark(ref) + '</p>';
+    if (ref) h += '<p class="item__ref" lang="' + esc(baseLang()) + '">' + mark(ref) + '</p>';
     if (desc) h += '<p class="item__desc">' + mark(desc) + '</p>';
     // Optionales Bild: wird erst geladen, wenn es in Sichtweite kommt; fehlt es (z. B. offline), verschwindet es einfach.
     if (it.image) h += '<img class="item__img" src="' + esc(it.image) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">';
@@ -260,7 +264,8 @@
     // Geprüft: Codes oder ausdrücklich „keine“. Ungeprüft neben geprüften Produkten: Hinweis, beim Personal zu fragen –
     // sonst wäre „nicht geprüft“ von „enthält keine Allergene“ nicht zu unterscheiden.
     if (al && al.verified === true) meta.push('<span>' + esc(ui('allergens')) + ': ' + (Array.isArray(al.codes) && al.codes.length ? '<span dir="ltr">' + esc(al.codes.join(', ')) + '</span>' : esc(ui('allergenNone'))) + '</span>');
-    else if (state.anyVerified) meta.push('<span>' + esc(ui('allergenUnknown')) + '</span>');
+    // „wie-aushang“: Die Codes stehen so da wie auf den gedruckten Karten; ohne Code dort auch hier kein Zusatz.
+    else if (state.anyVerified && state.data.meta.allergenPolicy !== 'wie-aushang') meta.push('<span>' + esc(ui('allergenUnknown')) + '</span>');
     if (meta.length) h += '<p class="item__meta">' + meta.join('') + '</p>';
     return h + '</li>';
   }
@@ -305,15 +310,27 @@
     el.tabs.innerHTML = d.groups.map((g) => '<button class="tab" type="button" data-group="' + esc(g.id) + '">' + esc(tr(g.name)) + '</button>').join('');
 
     let html = '';
+    const base = esc(baseLang());
     for (const g of d.groups) {
-      html += '<section class="group" id="group-' + esc(g.id) + '" data-group="' + esc(g.id) + '" aria-labelledby="gt-' + esc(g.id) + '"><div class="group__head"><h2 class="group__title" id="gt-' + esc(g.id) + '">' + esc(tr(g.name)) + '</h2></div>';
+      const gName = tr(g.name), gRef = refName(g.name), gSub = tr(g.sub), gNote = tr(g.note);
+      // Lange Wörter (z. B. „Безалкогольные“) bekommen eine kleinere Titelgröße, damit sie in eine Zeile passen.
+      const long = Math.max(...gName.split(/\s+/).map((w) => w.length)) > 9;
+      html += '<section class="group" id="group-' + esc(g.id) + '" data-group="' + esc(g.id) + '" aria-labelledby="gt-' + esc(g.id) + '"><div class="group__head"><h2 class="group__title' + (long ? ' is-long' : '') + '" id="gt-' + esc(g.id) + '">' + esc(gName) + '</h2>';
+      if (gRef) html += '<p class="group__ref" lang="' + base + '">' + esc(gRef) + '</p>';
+      if (gSub) html += '<p class="group__sub">' + esc(gSub) + '</p>';
+      html += '</div>';
       for (const c of d.categories.filter((c) => c.group === g.id)) {
         const items = d.items.filter((it) => it.category === c.id && visible(it));
         if (!items.length) continue;
         html += '<section class="cat" id="cat-' + esc(c.id) + '" data-cat="' + esc(c.id) + '" data-group="' + esc(g.id) + '" aria-labelledby="ct-' + esc(c.id) + '"><h3 class="cat__title" id="ct-' + esc(c.id) + '">' + esc(tr(c.name)) + '</h3>';
+        const cRef = refName(c.name); if (cRef) html += '<p class="cat__ref" lang="' + base + '">' + esc(cRef) + '</p>';
+        // Bild zur Kategorie: lädt erst in Sichtweite; fehlt es (z. B. offline), verschwindet es einfach.
+        if (c.image) html += '<img class="cat__img" src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">';
+        html += '<ul class="items">' + items.map((it) => itemHTML(it)).join('') + '</ul>';
         const note = tr(c.note); if (note) html += '<p class="cat__note">' + esc(note) + '</p>';
-        html += '<ul class="items">' + items.map((it) => itemHTML(it)).join('') + '</ul></section>';
+        html += '</section>';
       }
+      if (gNote) html += '<p class="group__note">' + esc(gNote) + '</p>';
       html += '</section>';
     }
     el.sections.innerHTML = html;

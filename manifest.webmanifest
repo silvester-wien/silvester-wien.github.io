@@ -1,12 +1,12 @@
 {
   "name": "Silvester in Wien · Menu",
   "short_name": "Menu",
-  "description": "Digital menu in nine languages: drinks, cocktails and desserts.",
+  "description": "Menu in nine languages: drinks, soft drinks, food and sweets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0c0a",
-  "theme_color": "#0d0c0a",
+  "background_color": "#4e1217",
+  "theme_color": "#4e1217",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

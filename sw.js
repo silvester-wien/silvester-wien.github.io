@@ -1,22 +1,22 @@
 /* Service Worker: macht die Karte nach dem ersten erfolgreichen Aufruf offline nutzbar.
    VERSION wird beim Veröffentlichen (tools/build.mjs) durch einen Hash über alle Inhalte ersetzt.
    Ändert sich irgendeine Datei, entsteht ein neuer Cache; der alte wird gelöscht. */
-const VERSION = '7ec43dc8097d';
+const VERSION = '639bf1389113';
 const DEV = VERSION.startsWith('__');   // ungebaute Entwicklungsfassung: nichts zwischenspeichern
 // Prüfsummen (SHA-256) der Kerndateien dieser Fassung, beim Veröffentlichen eingetragen. Eine neue Fassung wird
 // nur übernommen, wenn die geladenen Dateien dazu passen – liefert der Anbieter kurz nach einer Veröffentlichung
 // noch eine alte Datei aus seinem Zwischenspeicher, bleibt die bisherige Fassung aktiv, bis alles zusammenpasst.
-const HASHES = {"./":"ba97bc4778ab3e59069a9da004d32a34a6fde22a0c6222259ed6b97842330f3d","assets/app.js":"df5b9c857c7b43134217a257a1bd223504c0b2620be192f80d3bdfa83d196008","data/menu.json":"8dc2cdb05d4dfe0c3ed4596bfc4072e2d95670017498da42ec8d093bd6e2d852"};
+const HASHES = {"./":"4ab95b66fe499e045b0697463dfe3b80142b7e99d4cb398f342e0b9ba887c1a7","assets/app.js":"68181e08dd10c8a02db7ba68a429b80218e0bfc97d9d44feeeccc3a2ee97cbe0","data/menu.json":"3fe29814090c78b22d9a867a584ec91b86402aba9fcf8d888b3d3c56f51f0aa1"};
 // Zeitpunkt der Veröffentlichung. Geprüft wird nur in den ersten 30 Minuten danach: Länger hält kein Zwischenspeicher
 // des Anbieters eine alte Datei (GitHub Pages: 10 Minuten). Passt es dann immer noch nicht, verändert der Anbieter die
 // Dateien selbst – die Fassung wird dann ohne Prüfung übernommen, damit kein Gerät für immer beim alten Stand bleibt.
-const BUILT = 1797281847400;
+const BUILT = 1797804758287;
 const STRICT_FOR = 30 * 60 * 1000;
 
 // Ohne diese Dateien funktioniert die Karte nicht – die Installation gelingt nur, wenn alle da sind.
 const CORE = ['./', 'assets/app.js', 'data/menu.json'];
 // Schön zu haben; ein Fehlschlag verhindert die Offline-Fähigkeit nicht.
-const EXTRA = ['assets/fonts/marcellus-latin-400.woff2', 'assets/fonts/marcellus-latin-ext-400.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const EXTRA = ['assets/fonts/open-sans-condensed-latin-700.woff2', 'assets/fonts/open-sans-condensed-latin-ext-700.woff2', 'assets/fonts/open-sans-condensed-cyrillic-700.woff2', 'images/figur.webp', 'images/chocoberry-cones.webp', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 const SCOPE = new URL('./', self.location).pathname;
 // Der Speichername enthält den Pfad der Karte: Eine zweite Kopie unter derselben Adresse (z. B. eine Testfassung
