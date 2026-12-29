@@ -28,13 +28,8 @@
   /* ---------- Pager ---------- */
   var open = function (o) { return !o.closed && !o.cancelled; };
   function busy() { var m = {}; sync.orders().forEach(function (o) { if (o.pager && open(o)) m[o.pager] = o; }); return m; }
-  /** Nächster freier Pager nach dem zuletzt vergebenen: 1, 2, 3 … 30, dann wieder von vorn. */
-  function suggest() {
-    var last = 0, b = busy(), i, p;
-    sync.orders().forEach(function (o) { if (o.pager) last = o.pager; });
-    for (i = 0; i < CFG.pagers; i++) { p = (last + i) % CFG.pagers + 1; if (!b[p]) return p; }
-    return null;
-  }
+  /** Immer die kleinste freie Nummer: 1, 2, 3 … 30. Mit „Abgeholt“ ist eine Nummer frei und steht sofort wieder zur Wahl. */
+  function suggest() { var b = busy(), p; for (p = 1; p <= CFG.pagers; p++) if (!b[p]) return p; return null; }
   function pager() { return cart.pager === null ? suggest() : cart.pager; }
   function label(o) { return o.pager ? 'Pager ' + o.pager : 'Nr. ' + (o.no || '…'); }
 
@@ -43,7 +38,7 @@
   /* ---------- Aufbau ---------- */
   $('app').innerHTML =
     '<header class="top"><h1>Kasse</h1><div class="link" id="link" role="status"></div><nav><button type="button" id="b-orders">Bestellungen</button><button type="button" id="b-stats">Umsatz</button><button type="button" id="b-set">Einstellungen</button></nav></header>' +
-    '<section class="board" id="board" aria-label="Pager"></section>' +
+    '<section class="board" id="board" aria-label="Pager"></section><button type="button" class="count" id="count"></button>' +
     '<main class="till"><section class="tiles" id="tiles" aria-label="Sweets"></section><section class="bon" aria-label="Bon">' +
     '<button type="button" class="bon__pager" id="pager"></button><ul class="lines" id="lines"></ul>' +
     '<div class="bon__tools"><button type="button" id="b-note"></button><button type="button" id="b-clear">Leeren</button></div>' +
@@ -56,7 +51,7 @@
       var q = count(p.id);
       return '<div class="tile' + (p.img ? '' : ' no-img') + (p.out ? ' is-out' : '') + '"><button type="button" class="tile__add" data-add="' + esc(p.id) + '"' + (p.out ? ' disabled' : '') + '>' +
         (p.img ? '<img src="../terminal/bilder/' + esc(p.img) + '.webp" alt="" draggable="false">' : '') +
-        '<span class="tile__cap"><b>' + esc(p.name) + '</b><span>' + (p.out ? 'Ausverkauft' : money(p.price)) + '</span></span></button>' +
+        '<span class="tile__cap"><b>' + esc(p.name) + '<small class="n" data-n="' + esc(p.id) + '"></small></b><span>' + (p.out ? 'Ausverkauft' : money(p.price)) + '</span></span></button>' +
         (q ? '<span class="tile__q">' + q + '</span><button type="button" class="tile__less" data-less="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' einmal weniger">−</button>' : '') + '</div>';
     }).join(''));
   }
@@ -68,36 +63,47 @@
   }
   function drawBon() {
     var has = cart.lines.length > 0, t = has ? total() : paid ? paid.total : 0, p = pager();
-    UI.html($('pager'), '<em>' + (p ? 'Pager' : '') + '</em>' + (p ? '<b class="n">' + p + '</b>' : '<b class="is-none">' + (p === 0 ? 'Ohne Pager' : 'Kein Pager frei') + '</b>') + '<span>ändern</span>');
+    UI.html($('pager'), '<em>' + (!p ? '' : has || cart.pager !== null ? 'Pager' : 'Nächster<br>Pager') + '</em>' + (p ? '<b class="n">' + p + '</b>' : '<b class="is-none">' + (p === 0 ? 'Ohne Pager' : 'Kein Pager frei') + '</b>') + '<span>ändern</span>');
     $('pager').setAttribute('aria-label', (p ? 'Pager ' + p : 'Ohne Pager') + ', ändern');
     UI.html($('lines'), has ? cart.lines.map(function (l) {
       return '<li class="line"><div class="line__q"><button type="button" data-less="' + esc(l.id) + '" aria-label="weniger">−</button><b class="n">' + l.q + '</b><button type="button" data-more="' + esc(l.id) + '" aria-label="mehr">+</button></div><p>' + esc(l.name) + (l.q > 1 ? '<small>je ' + money(l.p) + '</small>' : '') + '</p><span class="n">' + UI.num(l.p * l.q) + '</span></li>';
     }).join('') : '<li class="lines__empty">Sweets antippen,<br>die Summe rechnet sich von selbst.</li>');
     UI.html($('b-note'), cart.note ? 'Notiz: ' + esc(cart.note) : 'Notiz für die Küche'); $('b-note').className = cart.note ? 'has-note' : '';
     $('b-note').disabled = $('b-clear').disabled = !has;
-    UI.html($('sum'), money(t)); UI.html($('sum-l'), has || !paid ? 'Summe' : 'Zu zahlen<small>' + esc(paid.label) + ', schon in Arbeit</small>');
+    UI.html($('sum'), money(t)); UI.html($('sum-l'), has || !paid ? 'Summe' : 'Zu zahlen<small>' + esc(paid.label) + ', schon gesendet</small>');
     UI.html($('change'), t ? notes(t).map(function (v) { return '<div>von ' + v / 100 + '<b class="n">' + UI.num(v - t) + '</b>zurück</div>'; }).join('') + '<button type="button" id="b-given"><b>Anderer<br>Betrag</b></button>' : '<div></div><div></div><div></div><div></div><div></div>');
     $('send').disabled = !has;
     UI.html($('send'), !has ? 'An die Küche' : p ? 'An die Küche · Pager ' + p : p === 0 ? 'An die Küche · ohne Pager' : 'Pager wählen');
   }
+  /** Mitzählen: laufende (noch nicht abgeholte) und alle Bestellungen seit „Neu beginnen“, dazu jeder Artikel auf seiner Kachel.
+      Nur die Zahlen werden ersetzt, nie die Kachel: Sonst ginge ein Fingertipp verloren, der gerade darauf liegt. */
+  function drawCount() {
+    var r = stats(), n = function (c, one, many) { return '<b class="n">' + c + '</b> ' + (c === 1 ? one : many); };
+    var line = function (label, o, p, done) { return '<span><em>' + label + '</em> ' + n(o, 'Bestellung', 'Bestellungen') + ', ' + n(p, 'Artikel', 'Artikel') + (done ? ', <b class="n">' + done + '</b> fertig' : '') + '</span>'; };
+    UI.html($('count'), line('Laufend', r.open, r.openPieces, r.ready) + line('Gesamt', r.n, r.pieces));
+    [].forEach.call(document.querySelectorAll('[data-n]'), function (el) { var c = r.ids[el.dataset.n] || { q: 0, open: 0 }, t = c.open + ' laufend, ' + c.q + ' gesamt'; if (el.textContent !== t) el.textContent = t; });
+  }
+  /** Was der Gast bekommt: steht auf der Karte, damit an der Kasse beim Herausgeben niemand nachsehen muss. */
+  function give(o) { return o.items.map(function (i) { return '<span><i class="n">' + (Number(i.q) || 0) + '×</i> ' + esc(i.name) + '</span>'; }).join('') + (o.note ? '<span class="pg__note">' + esc(o.note) + '</span>' : ''); }
   var boardIds = '';
   function drawBoard() {
     if (UI.isSetup) return;
     var list = sync.orders().filter(open), ready = list.filter(function (o) { return o.ready; }), wait = list.filter(function (o) { return !o.ready; });
     ready.sort(function (a, b) { return (a.called ? 1 : 0) - (b.called ? 1 : 0) || a.ready - b.ready; });
-    var now = sync.now(), order = ready.concat(wait).map(function (o) { return o.id + (o.ready ? 'r' : '') + (o.called ? 'c' : ''); }).join();
+    var now = sync.now(), order = ready.concat(wait).map(function (o) { return o.id + (o.ready ? 'r' : o.prep ? 'p' : '') + (o.called ? 'c' : ''); }).join();
     if (order !== boardIds) { boardIds = order; tap.block(350); }                // Nummern sind verrutscht: kurz keine Tipps annehmen
     UI.html($('board'), !list.length ? '<p class="board__empty">Hier stehen die Pager: was in der Küche ist und was fertig ist.</p>' :
       ready.map(function (o) {
         var who = o.pager || '#' + (o.no || '');
-        return o.called ? '<button type="button" class="pg is-called" data-close="' + o.id + '"><b class="n">' + who + '</b><span><strong>Abgeholt?</strong>gerufen vor <time data-at="' + o.called + '"></time></span></button>'
-          : '<button type="button" class="pg is-ready" data-call="' + o.id + '"><b class="n">' + who + '</b><span><strong>Fertig</strong>' + (o.pager ? 'Pager auslösen, dann hier tippen' : 'Gast rufen, dann hier tippen') + '</span></button>';
+        // Bleibt stehen, bis „Abgeholt“ getippt ist. Ein Tipp auf die Nummer („gerufen“) ist freiwillig und beendet nur das Erinnern.
+        return '<div class="pg ' + (o.called ? 'is-called"><div class="pg__no">' : 'is-ready"><button type="button" class="pg__no" data-call="' + o.id + '">') + '<b class="n">' + who + '</b><span class="pg__w"><span class="pg__s"><strong>' + (o.called ? 'Gerufen' : 'Fertig') + '</strong> ' +
+          (o.called ? 'vor <time data-at="' + o.called + '"></time>' : o.pager ? 'Pager auslösen' : 'Gast rufen') + '</span><span class="pg__i">' + give(o) + '</span></span>' + (o.called ? '</div>' : '</button>') + '<button type="button" class="pg__got" data-close="' + o.id + '" aria-label="' + esc(label(o)) + ' abgeholt">Abgeholt</button></div>';
       }).join('') + wait.map(function (o) {
-        return '<button type="button" class="pg is-wait' + (now - o.at > LATE ? ' is-late' : '') + '" data-info="' + o.id + '"><b class="n">' + (o.pager || '#' + (o.no || '')) + '</b><span>in Arbeit<br><time data-at="' + o.at + '"></time></span></button>';
+        return '<button type="button" class="pg is-wait' + (o.prep ? ' is-prep' : '') + (now - o.at > LATE ? ' is-late' : '') + '" data-info="' + o.id + '"><b class="n">' + (o.pager || '#' + (o.no || '')) + '</b><span>' + (o.prep ? 'wird vorbereitet<br><time data-at="' + o.prep + '">' : 'wartet<br><time data-at="' + o.at + '">') + '</time></span></button>';
       }).join(''));
-    UI.tick(now);
+    drawCount(); UI.tick(now);
   }
-  function status(o) { return o.cancelled ? 'storniert' : o.closed ? 'abgeholt' : o.called ? 'gerufen' : o.ready ? 'fertig' : o.pending ? 'wird gesendet' : o.seen ? 'in der Küche' : 'gesendet'; }
+  function status(o) { return o.cancelled ? 'storniert' : o.closed ? 'abgeholt' : o.called ? 'gerufen' : o.ready ? 'fertig' : o.prep ? 'wird vorbereitet' : o.pending ? 'wird gesendet' : o.seen ? 'in der Küche' : 'gesendet'; }
   function drawLink() {
     if (UI.isSetup || sync.stopped && !sync.keyError) return;
     var s = sync.status(), el = $('link'), cls = 'link', txt;
@@ -116,7 +122,7 @@
   /** Bestellung ist nach 15 Sekunden nicht auf dem Küchen-iPad: Das muss an der Kasse auffallen. */
   var muted = {};
   function drawAlarm(orders, s) {
-    var now = sync.now(), late = orders.filter(function (o) { return open(o) && !o.seen && !o.ready && !muted[o.id] && now - o.at > 15000; }), el = $('alarm');
+    var now = sync.now(), late = orders.filter(function (o) { return open(o) && !o.seen && !o.prep && !o.ready && !muted[o.id] && now - o.at > 15000; }), el = $('alarm');
     var by = {}, twice = []; orders.forEach(function (o) { if (o.pager && open(o)) { if (by[o.pager] && !muted['p' + o.pager]) twice.push(o.pager); by[o.pager] = 1; } });
     el.hidden = !late.length && !twice.length;
     if (twice.length) {
@@ -182,11 +188,19 @@
       if (d.void) UI.confirmTap(b, 'Wirklich?', function () { sync.set(d.void, 'cancelled'); });
       if (d.unvoid) {
         var v = byId(d.unvoid); if (v.pager && busy()[v.pager]) { UI.toast('Pager ' + v.pager + ' ist schon wieder vergeben'); return; }
-        sync.batch(function () { ['cancelled', 'closed', 'called', 'ready', 'seen'].forEach(function (f) { if (v[f]) sync.set(v.id, f, false); }); });   // kommt in der Küche neu an und klingelt
+        // Als neue Bestellung: Ein „Storniert · OK“ der Küche, das erst später eintrifft, könnte die alte sonst still schließen.
+        sync.put({ pager: v.pager, items: v.items, total: v.total, note: v.note || '' }); UI.closeSheet(); draw(); UI.toast((v.pager ? 'Pager ' + v.pager : 'Bestellung') + ' ist wieder in der Küche');
       }
-      if (d.reopen) { var o = byId(d.reopen), other = o.pager && busy()[o.pager]; if (other) UI.toast('Pager ' + o.pager + ' ist schon wieder vergeben'); else sync.set(d.reopen, 'closed', false); }
+      if (d.reopen) reopen(d.reopen);
       if (d.edit) UI.confirmTap(b, cart.lines.length ? 'Bon ersetzen?' : 'Wirklich?', function () { edit(byId(d.edit)); });
     };
+  }
+  /** „Abgeholt“ zurücknehmen. Geht nur, solange die Nummer nicht schon beim nächsten Gast ist. */
+  function reopen(id) {
+    var o = byId(id); if (!o) return;
+    if (o.pager && busy()[o.pager]) { UI.toast('Pager ' + o.pager + ' ist schon wieder vergeben'); return; }
+    sync.set(id, 'closed', false);
+    if (o.pager && cart.pager === o.pager) { cart.pager = suggest(); saveCart(); draw(); UI.toast('Der neue Bon hat jetzt ' + (cart.pager ? 'Pager ' + cart.pager : 'keinen Pager')); }   // Nummer war für den nächsten Gast schon vorgemerkt
   }
   function byId(id) { return sync.orders().filter(function (o) { return o.id === id; })[0]; }
   /** Ändern: Die alte Bestellung wird storniert und liegt wieder im Bon, mit demselben Pager. */
@@ -198,7 +212,7 @@
   }
   function infoSheet(id) {
     var o = byId(id); if (!o) return;
-    var el = UI.sheet(label(o), '<p>' + what(o) + '</p><p style="margin-top:10px"><span class="tag">' + status(o) + '</span> bestellt um ' + UI.clock(o.at) + ' · ' + money(o.total) + '</p><div class="row-b"><button type="button" class="b" data-ready>Ist fertig</button><button type="button" class="b b--soft" data-edit>Ändern</button><button type="button" class="b b--soft" data-void>Storno</button></div><p class="hint">„Ist fertig“ nur, wenn das Küchen-iPad ausfällt.</p>', 'is-small');
+    var el = UI.sheet(label(o), '<p>' + what(o) + '</p><p style="margin-top:10px"><span class="tag">' + status(o) + '</span> bestellt um ' + UI.clock(o.at) + (o.prep ? ', in Vorbereitung seit ' + UI.clock(o.prep) : '') + ' · ' + money(o.total) + '</p><div class="row-b"><button type="button" class="b" data-ready>Ist fertig</button><button type="button" class="b b--soft" data-edit>Ändern</button><button type="button" class="b b--soft" data-void>Storno</button></div><p class="hint">„Ist fertig“ nur, wenn das Küchen-iPad ausfällt.</p>', 'is-small');
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if ('ready' in b.dataset) { sync.set(id, 'ready'); UI.closeSheet(); }
@@ -207,11 +221,11 @@
     };
   }
   function stats() {
-    var r = { n: 0, sum: 0, pieces: 0, voids: 0, by: {}, wait: 0, waits: 0 };
+    var r = { n: 0, sum: 0, pieces: 0, open: 0, openPieces: 0, ready: 0, voids: 0, by: {}, ids: {}, wait: 0, waits: 0 };
     sync.orders().forEach(function (o) {
       if (o.cancelled) { r.voids++; return; }
-      r.n++; r.sum += o.total; if (o.ready) { r.wait += o.ready - o.at; r.waits++; }
-      o.items.forEach(function (i) { var b = r.by[i.name] = r.by[i.name] || { q: 0, sum: 0 }; b.q += i.q; b.sum += i.q * i.p; r.pieces += i.q; });
+      var run = open(o); r.n++; r.sum += o.total; if (run) r.open++; if (run && o.ready) r.ready++; if (o.ready) { r.wait += o.ready - o.at; r.waits++; }
+      o.items.forEach(function (i) { var b = r.by[i.name] = r.by[i.name] || { q: 0, sum: 0, open: 0 }, c = r.ids[i.id] = r.ids[i.id] || { q: 0, open: 0 }; b.q += i.q; c.q += i.q; b.sum += i.q * i.p; r.pieces += i.q; if (run) { b.open += i.q; c.open += i.q; r.openPieces += i.q; } });
     });
     return r;
   }
@@ -225,8 +239,8 @@
   }
   function statsSheet() {
     var r = stats(), names = Object.keys(r.by).sort(function (a, b) { return r.by[b].q - r.by[a].q; });
-    var el = UI.sheet('Umsatz', '<div class="stats"><div><b class="n">' + money(r.sum) + '</b>Umsatz</div><div><b class="n">' + r.n + '</b>Bestellungen</div><div><b class="n">' + r.pieces + '</b>Stück</div></div>' +
-      '<h3>Nach Produkt</h3><table><tr><th>Produkt</th><th class="r">Stück</th><th class="r">Summe</th></tr>' + (names.map(function (n) { return '<tr><td>' + esc(n) + '</td><td class="r">' + r.by[n].q + '</td><td class="r">' + money(r.by[n].sum) + '</td></tr>'; }).join('') || '<tr><td colspan="3">Noch nichts verkauft.</td></tr>') + '</table>' +
+    var el = UI.sheet('Umsatz', '<div class="stats"><div><b class="n">' + money(r.sum) + '</b>Umsatz</div><div><b class="n">' + r.n + '</b>Bestellungen</div><div><b class="n">' + r.pieces + '</b>Artikel</div></div><p class="hint">Davon laufend, also noch nicht abgeholt: ' + r.open + (r.open === 1 ? ' Bestellung' : ' Bestellungen') + ' mit ' + r.openPieces + ' Artikeln</p>' +
+      '<h3>Nach Produkt</h3><table><tr><th>Produkt</th><th class="r">Laufend</th><th class="r">Gesamt</th><th class="r">Summe</th></tr>' + (names.map(function (n) { return '<tr><td>' + esc(n) + '</td><td class="r">' + r.by[n].open + '</td><td class="r">' + r.by[n].q + '</td><td class="r">' + money(r.by[n].sum) + '</td></tr>'; }).join('') || '<tr><td colspan="4">Noch nichts verkauft.</td></tr>') + '</table>' +
       '<p class="hint">Storniert: ' + r.voids + (r.waits ? ' · Zeit bis „Fertig“ im Schnitt: ' + UI.dur(r.wait / r.waits) + ' Minuten' : '') + '</p>' +
       '<div class="row-b"><button type="button" class="b" id="st-csv">Liste speichern (Excel)</button><button type="button" class="b b--soft" id="st-new">Neu beginnen</button></div>' +
       '<p class="hint">„Neu beginnen“ leert Kasse und Küche für den nächsten Tag. Vorher die Liste speichern. Diese Übersicht ist eine Hilfe zum Abzählen und ersetzt weder Registrierkasse noch Beleg.</p>');
@@ -278,28 +292,29 @@
     var d = b.dataset;
     if (d.add) { UI.play('tipp'); change(d.add, 1); } else if (d.more) change(d.more, 1); else if (d.less) change(d.less, -1);
     else if (d.call) { if (!tap.free()) return; var c = byId(d.call); sync.set(d.call, 'called'); tap.block(800); UI.toast(label(c) + ' ist gerufen', 'Rückgängig', function () { sync.set(d.call, 'called', false); }); }
-    else if (d.close) { if (!tap.free()) return; tap.block(800); var o = byId(d.close); sync.set(d.close, 'closed'); UI.toast(label(o) + ' abgeholt' + (o.pager ? ', Pager ist wieder frei' : ''), 'Rückgängig', function () { sync.set(d.close, 'closed', false); }); }
+    else if (d.close) { if (!tap.free()) return; tap.block(800); var o = byId(d.close); sync.set(d.close, 'closed'); UI.toast(label(o) + ' abgeholt' + (o.pager ? ', Pager ist wieder frei' : ''), 'Rückgängig', function () { reopen(d.close); }); }
     else if (d.info) { if (tap.free()) infoSheet(d.info); }
     else if (b.id === 'send') send(); else if (b.id === 'pager') pickPager(); else if (b.id === 'b-note') noteSheet(); else if (b.id === 'b-given') givenSheet();
     else if (b.id === 'b-clear') UI.confirmTap(b, 'Wirklich?', function () { cart = empty(); saveCart(); draw(); });
-    else if (b.id === 'b-orders') ordersSheet(); else if (b.id === 'b-stats') statsSheet(); else if (b.id === 'b-set') settingsSheet();
+    else if (b.id === 'b-orders') ordersSheet(); else if (b.id === 'b-stats' || b.id === 'count') statsSheet(); else if (b.id === 'b-set') settingsSheet();
   });
 
   /* ---------- Meldungen aus der Küche ---------- */
-  var known = null, lastRing = 0;
+  var known = null, lastRing = 0, rings = {};
   function watch() {
     var now = {}, fresh = [];
-    sync.orders().forEach(function (o) { if (open(o) && o.ready && !o.called) { now[o.id] = 1; if (known && !known[o.id]) fresh.push(o); } });
+    sync.orders().forEach(function (o) { if (open(o) && o.ready && !o.called) { now[o.id] = 1; if (known && !known[o.id]) { fresh.push(o); rings[o.id] = 0; } } });
     known = now;
     if (fresh.length) { UI.play('fertig'); lastRing = Date.now(); }
   }
-  setInterval(function () { // solange ein fertiger Pager nicht ausgelöst ist, alle 20 Sekunden erinnern
-    if (known && !sync.stopped && Object.keys(known).length && Math.abs(Date.now() - lastRing) > 20000) { UI.play('fertig'); lastRing = Date.now(); }
+  setInterval(function () { // Fertiges, das weder gerufen noch abgeholt ist: dreimal erinnern, alle 20 Sekunden. Danach blinkt nur noch die Karte.
+    var due = known && !sync.stopped ? Object.keys(known).filter(function (id) { return (rings[id] || 0) < 3; }) : [];
+    if (due.length && Math.abs(Date.now() - lastRing) > 20000) { due.forEach(function (id) { rings[id] = (rings[id] || 0) + 1; }); UI.play('fertig'); lastRing = Date.now(); }
   }, 1000);
 
   try { UI.muted = localStorage.getItem('stand.kasse.stumm') === '1'; } catch (e) { /* egal */ }
   sync.on('orders', function () { watch(); drawBoard(); drawBon(); drawLink(); if (ordersOpen && !ordersOpen.querySelector('[data-sure]')) UI.html(ordersOpen, ordersHTML()); })
-    .on('products', function () { drawTiles(); drawBon(); }).on('status', drawLink).on('replaced', UI.replaced)
+    .on('products', function () { drawTiles(); drawBon(); drawCount(); }).on('status', drawLink).on('replaced', UI.replaced)
     .on('newday', function () { muted = {}; draw(); })
     .on('refused', function () { UI.toast('Nicht geleert: Es gibt noch offene Bestellungen.'); draw(); })
     .on('lost', function (ops) { UI.sheet('Bestellung nicht gespeichert', '<p>Der Server hat diese Bestellung nicht angenommen. Bitte der Küche zurufen und noch einmal eingeben:</p>' + ops.map(function (o) { return '<p><b>Pager ' + (o.pager || '–') + '</b>: ' + what(o) + ' · ' + money(o.total) + '</p>'; }).join(''), 'is-small'); });

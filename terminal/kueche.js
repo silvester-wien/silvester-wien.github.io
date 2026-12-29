@@ -1,4 +1,4 @@
-/* Küche: offene Bestellungen, älteste zuerst. Ein Tipp auf „Fertig“ meldet den Pager an der Kasse. */
+/* Küche: offene Bestellungen, älteste zuerst. „Vorbereiten“ zeigt der Kasse, dass daran gearbeitet wird, „Fertig“ meldet den Pager. */
 (function () {
   'use strict';
   var CFG = window.STAND, $ = UI.$, esc = UI.esc;
@@ -26,11 +26,11 @@
     else {
       var idle = $('tickets').querySelector('.idle'); if (idle) $('tickets').removeChild(idle);
       UI.keyed($('tickets'), list, function (o) { return o.id; }, 'article', function (o) {
-        var age = now - o.at, cls = 'ticket' + (o.cancelled ? ' is-void' : age > LATE ? ' is-late' : age > SLOW ? ' is-slow' : '') + (now - (o.seen || now) < 1500 ? ' is-new' : '');
-        return { cls: cls, html: '<header>' + (o.pager ? '<em>Pager</em><b class="n">' + o.pager + '</b>' : '<b class="is-none">Nr. ' + (o.no || '…') + '</b>') + '<time data-at="' + o.at + '"></time></header><ul>' +
+        var age = now - o.at, cls = 'ticket' + (o.prep && !o.cancelled ? ' is-prep' : '') + (o.cancelled ? ' is-void' : age > LATE ? ' is-late' : age > SLOW ? ' is-slow' : '') + (now - (o.seen || now) < 1500 ? ' is-new' : '');
+        return { cls: cls, html: '<header>' + (o.pager ? '<em>Pager</em><b class="n">' + o.pager + '</b>' : '<b class="is-none">Nr. ' + (o.no || '…') + '</b>') + '<time data-at="' + o.at + '"></time></header>' + (o.prep && !o.cancelled ? '<p class="prep">Wird vorbereitet <time data-at="' + o.prep + '"></time></p>' : '') + '<ul>' +
           o.items.map(function (i) { return '<li><b class="n">' + (Number(i.q) || 0) + '×</b>' + pic(i) + '<span>' + esc(i.name) + '</span></li>'; }).join('') + '</ul>' +
           (o.note ? '<p class="note">' + esc(o.note) + '</p>' : '') +
-          (o.cancelled ? '<button type="button" data-gone="' + o.id + '">Storniert · OK</button>' : '<button type="button" data-ready="' + o.id + '">Fertig</button>') };
+          (o.cancelled ? '<button type="button" data-gone="' + o.id + '">Storniert · OK</button>' : o.prep ? '<button type="button" data-ready="' + o.id + '">Fertig</button>' : '<button type="button" data-prep="' + o.id + '">Vorbereiten</button>') };
       });
     }
     var done = sync.orders().filter(function (o) { return o.ready && !o.cancelled; }).sort(function (a, b) { return b.ready - a.ready; }).slice(0, 10);
@@ -66,7 +66,13 @@
   $('app').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var d = b.dataset;
-    if (d.ready) {
+    if (d.prep) {
+      // Danach steht an derselben Stelle „Fertig“: Ein Doppeltipp darf nicht beides auslösen.
+      if (!tap.free()) return;
+      var n = sync.orders().filter(function (x) { return x.id === d.prep; })[0]; if (!n) return;
+      sync.set(d.prep, 'prep'); tap.block(700); UI.play('tipp');
+      UI.toast(who(n) + ' wird vorbereitet', 'Rückgängig', function () { sync.set(d.prep, 'prep', false); });
+    } else if (d.ready) {
       // Nach „Fertig“ rückt die nächste Bestellung nach: Ein Doppeltipp darf sie nicht gleich mit erledigen.
       if (!tap.free()) return;
       var o = sync.orders().filter(function (x) { return x.id === d.ready; })[0]; if (!o) return;

@@ -82,7 +82,7 @@
   UI.played = [];                               // für die Tests: welche Töne wurden ausgelöst?
   UI.play = function (kind) {
     UI.played.push(kind); if (UI.played.length > 50) UI.played.shift();
-    if (UI.muted || !UI.soundOn()) return;
+    if (UI.muted || window.STAND.mute || !UI.soundOn()) return;   // mute: Testbetrieb am Mac
     if (kind === 'neu') [0, 0.62].forEach(function (d) { tone(784, d, 0.2, 0.8, 'triangle'); tone(1047, d + 0.15, 0.2, 0.8, 'triangle'); tone(1568, d + 0.3, 0.34, 0.8, 'triangle'); });
     else if (kind === 'fertig') [0, 0.45, 0.9].forEach(function (d) { tone(1319, d, 0.3, 0.7, 'triangle'); tone(1976, d + 0.09, 0.4, 0.45, 'sine'); });
     else if (kind === 'storno') { tone(440, 0, 0.3, 0.7, 'square'); tone(311, 0.3, 0.5, 0.7, 'square'); }

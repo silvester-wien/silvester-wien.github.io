@@ -98,7 +98,7 @@
     for (id in this.base) map[id] = this.base[id];
     this.outbox.forEach(function (op) {
       if (op.t === 'reset') { map = {}; return; }
-      if (op.t === 'put' && !map[op.id]) map[op.id] = { id: op.id, no: null, pager: op.pager, items: op.items, total: op.total, note: op.note || null, at: op.at, seen: null, ready: null, called: null, closed: null, cancelled: null, pending: true };
+      if (op.t === 'put' && !map[op.id]) map[op.id] = { id: op.id, no: null, pager: op.pager, items: op.items, total: op.total, note: op.note || null, at: op.at, seen: null, prep: null, ready: null, called: null, closed: null, cancelled: null, pending: true };
       if (op.t === 'set' && map[op.id]) { var c = Object.assign({}, map[op.id]); c[op.f] = op.v ? (c[op.f] || op.at) : null; map[op.id] = c; }
     });
     this._view = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.at - b.at || (a.no || 1e9) - (b.no || 1e9); });
