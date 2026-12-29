@@ -1,7 +1,7 @@
 /* Service Worker: macht die Karte nach dem ersten erfolgreichen Aufruf offline nutzbar.
    VERSION wird beim Veröffentlichen (tools/build.mjs) durch einen Hash über alle Inhalte ersetzt.
    Ändert sich irgendeine Datei, entsteht ein neuer Cache; der alte wird gelöscht. */
-const VERSION = 'c88dfa6b61cd';
+const VERSION = '47748608c9ec';
 const DEV = VERSION.startsWith('__');   // ungebaute Entwicklungsfassung: nichts zwischenspeichern
 // Prüfsummen (SHA-256) der Kerndateien dieser Fassung, beim Veröffentlichen eingetragen. Eine neue Fassung wird
 // nur übernommen, wenn die geladenen Dateien dazu passen – liefert der Anbieter kurz nach einer Veröffentlichung
@@ -10,7 +10,7 @@ const HASHES = {"./":"bb341ef9c6ad31e8404a072b0c291822f82ad868a5d218e027f53ae9d8
 // Zeitpunkt der Veröffentlichung. Geprüft wird nur in den ersten 30 Minuten danach: Länger hält kein Zwischenspeicher
 // des Anbieters eine alte Datei (GitHub Pages: 10 Minuten). Passt es dann immer noch nicht, verändert der Anbieter die
 // Dateien selbst – die Fassung wird dann ohne Prüfung übernommen, damit kein Gerät für immer beim alten Stand bleibt.
-const BUILT = 1797805990557;
+const BUILT = 1798515383461;
 const STRICT_FOR = 30 * 60 * 1000;
 
 // Ohne diese Dateien funktioniert die Karte nicht – die Installation gelingt nur, wenn alle da sind.
@@ -77,6 +77,7 @@ self.addEventListener('fetch', (event) => {
   if (DEV || req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  if (/^(kasse|kueche|terminal)\//.test(url.pathname.slice(SCOPE.length))) return;   // Bestellterminal: eigener Service Worker
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

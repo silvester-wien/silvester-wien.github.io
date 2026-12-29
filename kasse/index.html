@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kasse · Chocoberry</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3a0d12">
+<meta name="format-detection" content="telephone=no">
+<!-- Bewusst ohne Manifest: Das Symbol auf dem Home-Bildschirm öffnet dann genau den Link mit dem Code. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kasse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../terminal/bilder/symbol-kasse.png">
+<link rel="stylesheet" href="../terminal/app.css">
+<script src="../terminal/config.js" defer></script>
+<script src="../terminal/ui.js" defer></script>
+<script src="../terminal/sync.js" defer></script>
+<script src="../terminal/qr.js" defer></script>
+<script src="../terminal/kasse.js" defer></script>
+</head>
+<body class="kasse">
+<noscript><p style="padding:40px">Bitte JavaScript einschalten.</p></noscript>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
