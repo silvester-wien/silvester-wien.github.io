@@ -49,8 +49,11 @@ div.pg{align-items:stretch;gap:0;padding:0}
 .pg .pg__i{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:2px 18px;justify-content:start;margin-top:3px}
 .pg .pg__i>span{font:700 1.42rem/1.14 var(--d);white-space:nowrap}.pg__i i{font-style:normal}
 .pg .pg__i .pg__note{justify-self:start;padding:0 8px;background:#ffdf5d;box-shadow:0 0 0 1px rgba(0,0,0,.35);border-radius:4px;font-size:1.2rem}
-.pg.is-wait{padding:0 12px;gap:9px;border:1px solid var(--line)}
-.pg.is-wait b{font-size:2.2rem}.pg.is-wait span{font-size:.88rem;font-weight:500}
+.pg.is-wait{border:1px solid var(--line)}.pg.is-wait .pg__no{gap:10px;padding:0 11px 0 13px}
+.pg.is-wait b{font-size:2.7rem}.pg.is-wait span{font-weight:500}
+.pg.is-wait .pg__i>span{font:700 1.18rem/1.16 var(--d)}.pg.is-wait .pg__i .pg__note{font-size:1.05rem;color:var(--ink)}
+.pg.is-wait .pg__got{padding:0 13px;font-size:1.16rem;background:var(--paper);color:var(--ink)}.pg.is-wait .pg__got:active{background:var(--gold)}
+.pg.is-prep .pg__got{background:var(--ink);color:#fff}.pg.is-prep .pg__got:active{background:#1c7a40}
 .pg.is-prep{background:#7d232a;border-color:#7d232a}.pg.is-prep span{font-weight:600}
 .pg.is-late{border-color:#ff8d80}
 button.pg:active{transform:scale(.97)}

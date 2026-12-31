@@ -111,7 +111,9 @@
         return '<div class="pg ' + (o.called ? 'is-called"><div class="pg__no">' : 'is-ready"><button type="button" class="pg__no" data-call="' + o.id + '">') + '<b class="n">' + who + '</b><span class="pg__w"><span class="pg__s"><strong>' + (o.called ? 'Gerufen' : 'Fertig') + '</strong> ' +
           (o.called ? 'vor <time data-at="' + o.called + '"></time>' : o.pager ? 'Pager auslösen' : 'Gast rufen') + '</span><span class="pg__i">' + give(o) + '</span></span>' + (o.called ? '</div>' : '</button>') + '<button type="button" class="pg__got" data-close="' + o.id + '" aria-label="' + esc(label(o)) + ' abgeholt">Abgeholt</button></div>';
       }).join('') + wait.map(function (o) {
-        return '<button type="button" class="pg is-wait' + (o.prep ? ' is-prep' : '') + (now - o.at > LATE ? ' is-late' : '') + '" data-info="' + o.id + '"><b class="n">' + (o.pager || '#' + (o.no || '')) + '</b><span>' + (o.prep ? 'wird vorbereitet<br><time data-at="' + o.prep + '">' : 'wartet<br><time data-at="' + o.at + '">') + '</time></span></button>';
+        // Auch ohne Küchen-Gerät bedienbar: „Vorbereiten“ und danach „Abgeholt“ direkt an der Kasse. Ein Tipp auf die Nummer zeigt Ändern und Storno.
+        return '<div class="pg is-wait' + (o.prep ? ' is-prep' : '') + (now - o.at > LATE ? ' is-late' : '') + '"><button type="button" class="pg__no" data-info="' + o.id + '"><b class="n">' + (o.pager || '#' + (o.no || '')) + '</b><span class="pg__w"><span class="pg__s">' + (o.prep ? 'wird vorbereitet <time data-at="' + o.prep + '">' : 'wartet <time data-at="' + o.at + '">') + '</time></span><span class="pg__i">' + give(o) + '</span></span></button>' +
+          (o.prep ? '<button type="button" class="pg__got" data-close="' + o.id + '" aria-label="' + esc(label(o)) + ' abgeholt">Abgeholt</button>' : '<button type="button" class="pg__got" data-prep="' + o.id + '" aria-label="' + esc(label(o)) + ' vorbereiten">Vorbereiten</button>') + '</div>';
       }).join(''));
     drawCount(); UI.tick(now);
   }
@@ -134,7 +136,9 @@
   /** Bestellung ist nach 15 Sekunden nicht auf dem Küchen-iPad: Das muss an der Kasse auffallen. */
   var muted = {};
   function drawAlarm(orders, s) {
-    var now = sync.now(), late = orders.filter(function (o) { return open(o) && !o.seen && !o.prep && !o.ready && !muted[o.id] && now - o.at > 15000; }), el = $('alarm');
+    // War seit 10 Minuten keine Küche verbunden, arbeitet die Kasse allein: Dann gibt es niemanden zum Zurufen.
+    var now = sync.now(), alone = sync.lastOk > 0 && (s.otherAt == null || (s.online ? now : sync.lastOk + sync.offset) - s.otherAt > 600000);
+    var late = orders.filter(function (o) { return !alone && open(o) && !o.seen && !o.prep && !o.ready && !muted[o.id] && now - o.at > 15000; }), el = $('alarm');
     var by = {}, twice = []; orders.forEach(function (o) { if (o.pager && open(o)) { if (by[o.pager] && !muted['p' + o.pager]) twice.push(o.pager); by[o.pager] = 1; } });
     el.hidden = !late.length && !twice.length;
     if (twice.length) {
@@ -305,6 +309,7 @@
     if (d.tab) { tab = d.tab; drawTiles(); drawCount(); $('tiles').scrollTop = 0; } else if (d.add) { UI.play('tipp'); change(d.add, 1); } else if (d.more) change(d.more, 1); else if (d.less) change(d.less, -1);
     else if (d.call) { if (!tap.free()) return; var c = byId(d.call); sync.set(d.call, 'called'); tap.block(800); UI.toast(label(c) + ' ist gerufen', 'Rückgängig', function () { sync.set(d.call, 'called', false); }); }
     else if (d.close) { if (!tap.free()) return; tap.block(800); var o = byId(d.close); sync.set(d.close, 'closed'); UI.toast(label(o) + ' abgeholt' + (o.pager ? ', Pager ist wieder frei' : ''), 'Rückgängig', function () { reopen(d.close); }); }
+    else if (d.prep) { if (!tap.free()) return; tap.block(800); sync.set(d.prep, 'prep'); UI.play('tipp'); UI.toast(label(byId(d.prep)) + ' wird vorbereitet', 'Rückgängig', function () { sync.set(d.prep, 'prep', false); }); }   // danach steht dort „Abgeholt“: Doppeltipp sperren
     else if (d.info) { if (tap.free()) infoSheet(d.info); }
     else if (b.id === 'send') send(); else if (b.id === 'pager') pickPager(); else if (b.id === 'b-note') noteSheet(); else if (b.id === 'b-given') givenSheet();
     else if (b.id === 'b-clear') UI.confirmTap(b, 'Wirklich?', function () { cart = empty(); saveCart(); draw(); });
