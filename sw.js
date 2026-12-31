@@ -10,7 +10,7 @@ const HASHES = {"./":"bb341ef9c6ad31e8404a072b0c291822f82ad868a5d218e027f53ae9d8
 // Zeitpunkt der Veröffentlichung. Geprüft wird nur in den ersten 30 Minuten danach: Länger hält kein Zwischenspeicher
 // des Anbieters eine alte Datei (GitHub Pages: 10 Minuten). Passt es dann immer noch nicht, verändert der Anbieter die
 // Dateien selbst – die Fassung wird dann ohne Prüfung übernommen, damit kein Gerät für immer beim alten Stand bleibt.
-const BUILT = 1798538483859;
+const BUILT = 1798756410189;
 const STRICT_FOR = 30 * 60 * 1000;
 
 // Ohne diese Dateien funktioniert die Karte nicht – die Installation gelingt nur, wenn alle da sind.

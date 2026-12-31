@@ -39,20 +39,32 @@
   $('app').innerHTML =
     '<header class="top"><h1>Kasse</h1><div class="link" id="link" role="status"></div><nav><button type="button" id="b-orders">Bestellungen</button><button type="button" id="b-stats">Umsatz</button><button type="button" id="b-set">Einstellungen</button></nav></header>' +
     '<section class="board" id="board" aria-label="Pager"></section><button type="button" class="count" id="count"></button>' +
-    '<main class="till"><section class="tiles" id="tiles" aria-label="Sweets"></section><section class="bon" aria-label="Bon">' +
+    '<main class="till"><section class="tiles" id="tiles" aria-label="Produkte"></section><section class="bon" aria-label="Bon">' +
     '<button type="button" class="bon__pager" id="pager"></button><ul class="lines" id="lines"></ul>' +
     '<div class="bon__tools"><button type="button" id="b-note"></button><button type="button" id="b-clear">Leeren</button></div>' +
     '<div class="sum"><em id="sum-l"></em><b class="n" id="sum"></b></div><div class="change" id="change"></div>' +
     '<button type="button" class="send" id="send"></button><p class="last" id="last"></p></section></main>' +
     '<div class="alarm" id="alarm" role="alert" hidden></div>';
 
+  /** Lange Listen (Drinks) haben Bereiche: oben Reiter, darunter nur die Tasten des gewählten Bereichs. „*“ steht in jedem Bereich. */
+  var tab = null;
+  function many() { return products().some(function (p) { return p.cat; }); }
+  function cat(p) { return p.cat || 'Weitere'; }
+  function tabs(list) {
+    var names = [], n = {}; list.forEach(function (p) { var c = cat(p); if (c !== '*' && names.indexOf(c) < 0) names.push(c); n[c] = (n[c] || 0) + count(p.id); });
+    if (names.indexOf(tab) < 0) tab = names[0];
+    return '<div class="tabs">' + names.map(function (c) { return '<button type="button" data-tab="' + esc(c) + '" aria-pressed="' + (c === tab) + '">' + esc(c) + (n[c] ? '<b class="n">' + n[c] + '</b>' : '') + '</button>'; }).join('') + '</div>';
+  }
   function drawTiles() {
-    UI.html($('tiles'), products().filter(function (p) { return !p.hidden; }).map(function (p) {
+    var list = products().filter(function (p) { return !p.hidden; }), m = many(), head = m ? tabs(list) : '';
+    $('tiles').className = 'tiles' + (m ? ' is-many' : ''); document.body.classList.toggle('many', m);
+    if (m) list = list.filter(function (p) { return cat(p) === tab || p.cat === '*'; });
+    UI.html($('tiles'), head + list.map(function (p) {
       var q = count(p.id);
-      return '<div class="tile' + (p.img ? '' : ' no-img') + (p.out ? ' is-out' : '') + '"><button type="button" class="tile__add" data-add="' + esc(p.id) + '"' + (p.out ? ' disabled' : '') + '>' +
+      return '<div class="tile' + (p.img ? '' : ' no-img') + (p.out ? ' is-out' : '') + (q ? ' has-q' : '') + '"' + (m ? ' style="--c:' + esc(p.color || '#c51d21') + '"' : '') + '><button type="button" class="tile__add" data-add="' + esc(p.id) + '"' + (p.out ? ' disabled' : '') + '>' +
         (p.img ? '<img src="../terminal/bilder/' + esc(p.img) + '.webp" alt="" draggable="false">' : '') +
         '<span class="tile__cap"><b>' + esc(p.name) + '<small class="n" data-n="' + esc(p.id) + '"></small></b><span>' + (p.out ? 'Ausverkauft' : money(p.price)) + '</span></span></button>' +
-        (q ? '<span class="tile__q">' + q + '</span><button type="button" class="tile__less" data-less="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' einmal weniger">−</button>' : '') + '</div>';
+        (q ? '<span class="tile__q">' + q + '</span>' + (m ? '' : '<button type="button" class="tile__less" data-less="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' einmal weniger">−</button>') : '') + '</div>';
     }).join(''));
   }
   /** Übliche Scheine über der Summe, dazu das fertige Rückgeld. */
@@ -67,7 +79,7 @@
     $('pager').setAttribute('aria-label', (p ? 'Pager ' + p : 'Ohne Pager') + ', ändern');
     UI.html($('lines'), has ? cart.lines.map(function (l) {
       return '<li class="line"><div class="line__q"><button type="button" data-less="' + esc(l.id) + '" aria-label="weniger">−</button><b class="n">' + l.q + '</b><button type="button" data-more="' + esc(l.id) + '" aria-label="mehr">+</button></div><p>' + esc(l.name) + (l.q > 1 ? '<small>je ' + money(l.p) + '</small>' : '') + '</p><span class="n">' + UI.num(l.p * l.q) + '</span></li>';
-    }).join('') : '<li class="lines__empty">Sweets antippen,<br>die Summe rechnet sich von selbst.</li>');
+    }).join('') : '<li class="lines__empty">' + (many() ? 'Drinks' : 'Sweets') + ' antippen,<br>die Summe rechnet sich von selbst.</li>');
     UI.html($('b-note'), cart.note ? 'Notiz: ' + esc(cart.note) : 'Notiz für die Küche'); $('b-note').className = cart.note ? 'has-note' : '';
     $('b-note').disabled = $('b-clear').disabled = !has;
     UI.html($('sum'), money(t)); UI.html($('sum-l'), has || !paid ? 'Summe' : 'Zu zahlen<small>' + esc(paid.label) + ', schon gesendet</small>');
@@ -154,8 +166,8 @@
     el.onclick = function (e) { var x = e.target.closest('[data-p]'); if (!x || x.disabled) return; cart.pager = x.dataset.p === 'auto' ? suggest() : Number(x.dataset.p); saveCart(); UI.closeSheet(); draw(); };
   }
   function noteSheet() {
-    var quick = ['Ohne Nüsse', 'Extra Schokolade', 'Ohne Deko', 'Allergie! Bitte nachfragen', 'Zum Mitnehmen'];
-    var el = UI.sheet('Notiz für die Küche', '<input class="field" id="note" maxlength="120" value="' + esc(cart.note) + '" placeholder="z. B. ohne Nüsse"><div class="quick">' + quick.map(function (q) { return '<button type="button" class="b b--soft" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div><div class="row-b"><button type="button" class="b b--red" id="note-ok">Übernehmen</button><button type="button" class="b b--soft" id="note-no">Notiz entfernen</button></div>', 'is-small');
+    var quick = many() ? ['Ohne Eis', 'Wenig Eis', 'Allergie! Bitte nachfragen', 'Zum Mitnehmen'] : ['Ohne Nüsse', 'Extra Schokolade', 'Ohne Deko', 'Allergie! Bitte nachfragen', 'Zum Mitnehmen'];
+    var el = UI.sheet('Notiz für die Küche', '<input class="field" id="note" maxlength="120" value="' + esc(cart.note) + '" placeholder="z. B. ohne ' + (many() ? 'Eis' : 'Nüsse') + '"><div class="quick">' + quick.map(function (q) { return '<button type="button" class="b b--soft" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div><div class="row-b"><button type="button" class="b b--red" id="note-ok">Übernehmen</button><button type="button" class="b b--soft" id="note-no">Notiz entfernen</button></div>', 'is-small');
     var val = cart.note, done = function (v) { val = v; UI.closeSheet(); };
     UI.onClose = function () { cart.note = val.trim(); saveCart(); draw(); };       // auch „Schließen“ übernimmt: Eine Allergie-Notiz darf nicht verloren gehen
     el.onclick = function (e) { var q = e.target.closest('[data-q]'); if (q) { var f = $('note'); f.value = f.value.trim() ? f.value.trim() + ', ' + q.dataset.q : q.dataset.q; val = f.value; } };
@@ -245,7 +257,7 @@
       '<div class="row-b"><button type="button" class="b" id="st-csv">Liste speichern (Excel)</button><button type="button" class="b b--soft" id="st-new">Neu beginnen</button></div>' +
       '<p class="hint">„Neu beginnen“ leert Kasse und Küche für den nächsten Tag. Vorher die Liste speichern. Diese Übersicht ist eine Hilfe zum Abzählen und ersetzt weder Registrierkasse noch Beleg.</p>');
     $('st-csv').onclick = function () {
-      var d = new Date(), name = 'sweets-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.csv', blob = new Blob([csv()], { type: 'text/csv;charset=utf-8' }), file = null;
+      var d = new Date(), name = (many() ? 'drinks-' : 'sweets-') + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.csv', blob = new Blob([csv()], { type: 'text/csv;charset=utf-8' }), file = null;
       try { file = new File([blob], name, { type: 'text/csv' }); } catch (e) { /* ältere iPads */ }
       if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /iPad|iPhone|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) { navigator.share({ files: [file] }).catch(function () { /* abgebrochen */ }); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
@@ -264,7 +276,7 @@
       return '<div class="prod" data-i="' + i + '"><input class="field" data-f="name" maxlength="40" value="' + esc(p.name) + '" aria-label="Name" placeholder="Name"><input class="field" data-f="price" inputmode="decimal" value="' + (p.price ? UI.num(p.price) : '') + '" aria-label="Preis in Euro" placeholder="0,00"><select class="field" data-f="state" aria-label="Zustand"><option value="">Im Verkauf</option><option value="out"' + (p.out ? ' selected' : '') + '>Ausverkauft</option><option value="hidden"' + (p.hidden ? ' selected' : '') + '>Ausgeblendet</option></select><button type="button" data-del="' + i + '">Löschen</button></div>';
     };
     var el = UI.sheet('Einstellungen', '<h3>Küchen-iPad verbinden</h3><div class="qr"><div id="qr"></div><div><p>Mit der Kamera des zweiten iPads scannen. Es öffnet sich die Küche.</p><p class="hint">Code zum Eintippen:</p><p class="code">' + esc(key) + '</p><div class="row-b"><button type="button" class="b b--soft" id="cp">Küchen-Link kopieren</button></div></div></div>' +
-      '<h3>Produkte und Preise</h3><div id="prods">' + list.map(row).join('') + '</div><p class="err" id="p-err" role="alert"></p><div class="row-b"><button type="button" class="b b--red" id="p-save">Speichern</button><button type="button" class="b b--soft" id="p-add">Produkt hinzufügen</button><button type="button" class="b b--soft" id="p-std">Auf die vier Cones zurücksetzen</button></div><p class="hint">Neue Preise gelten ab der nächsten Bestellung.</p>' +
+      '<h3>Produkte und Preise</h3><div id="prods">' + list.map(row).join('') + '</div><p class="err" id="p-err" role="alert"></p><div class="row-b"><button type="button" class="b b--red" id="p-save">Speichern</button><button type="button" class="b b--soft" id="p-add">Produkt hinzufügen</button>' + (many() ? '' : '<button type="button" class="b b--soft" id="p-std">Auf die vier Cones zurücksetzen</button>') + '</div><p class="hint">Neue Preise gelten ab der nächsten Bestellung.</p>' +
       '<h3>Ton</h3><p>Die Kasse klingelt, wenn die Küche etwas fertig meldet.</p><div class="row-b"><button type="button" class="b b--soft" id="snd">Ton testen</button><button type="button" class="b b--soft" id="mut">' + (UI.muted ? 'Ton einschalten' : 'Ton ausschalten') + '</button></div>');
     $('qr').innerHTML = qrSVG(linkFor('kueche'));
     $('cp').onclick = function () { var l = linkFor('kueche'); if (navigator.clipboard) navigator.clipboard.writeText(l).then(function () { UI.toast('Link kopiert'); }, function () { UI.toast('Kopieren nicht möglich'); }); };
@@ -275,7 +287,7 @@
     var toCents = function (s) { return /^\d{1,4}([.,]\d{1,2})?$/.test(s) ? Math.round(parseFloat(s.replace(',', '.')) * 100) : 0; };
     $('p-add').onclick = function () { collect(); list.forEach(function (p) { p.price = toCents(p.raw) || p.price; }); list.push({ id: 'p-' + StandSync.randomId().slice(0, 10), name: '', price: 0, img: null, color: '#c51d21' }); redraw(); var f = el.querySelectorAll('.prod [data-f=name]'); f[f.length - 1].focus(); };
     $('prods').onclick = function (e) { var b = e.target.closest('[data-del]'); if (b) UI.confirmTap(b, 'Sicher?', function () { collect(); list.forEach(function (p) { p.price = toCents(p.raw) || p.price; }); list.splice(Number(b.dataset.del), 1); redraw(); }); };
-    $('p-std').onclick = function (e) { UI.confirmTap(e.target, 'Wirklich zurücksetzen?', function () { list = CFG.products.map(function (p) { return Object.assign({}, p); }); redraw(); }); };
+    if ($('p-std')) $('p-std').onclick = function (e) { UI.confirmTap(e.target, 'Wirklich zurücksetzen?', function () { list = CFG.products.map(function (p) { return Object.assign({}, p); }); redraw(); }); };
     $('p-save').onclick = function () {
       collect(); var err = '';
       list.forEach(function (p) { var c = toCents(p.raw); if (!p.name) err = 'Jedes Produkt braucht einen Namen.'; else if (!c) err = 'Der Preis von „' + p.name + '“ passt nicht (Beispiel: 12,90).'; else p.price = c; });
@@ -290,7 +302,7 @@
   $('app').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var d = b.dataset;
-    if (d.add) { UI.play('tipp'); change(d.add, 1); } else if (d.more) change(d.more, 1); else if (d.less) change(d.less, -1);
+    if (d.tab) { tab = d.tab; drawTiles(); drawCount(); $('tiles').scrollTop = 0; } else if (d.add) { UI.play('tipp'); change(d.add, 1); } else if (d.more) change(d.more, 1); else if (d.less) change(d.less, -1);
     else if (d.call) { if (!tap.free()) return; var c = byId(d.call); sync.set(d.call, 'called'); tap.block(800); UI.toast(label(c) + ' ist gerufen', 'Rückgängig', function () { sync.set(d.call, 'called', false); }); }
     else if (d.close) { if (!tap.free()) return; tap.block(800); var o = byId(d.close); sync.set(d.close, 'closed'); UI.toast(label(o) + ' abgeholt' + (o.pager ? ', Pager ist wieder frei' : ''), 'Rückgängig', function () { reopen(d.close); }); }
     else if (d.info) { if (tap.free()) infoSheet(d.info); }
